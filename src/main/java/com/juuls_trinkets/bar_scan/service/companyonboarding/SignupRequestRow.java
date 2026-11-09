@@ -10,6 +10,7 @@ record SignupRequestRow(
         String adminPasswordHash,
         String paymentStatus,
         String onboardingStatus,
+        String contactStatus,
         UUID onboardedCompanyId,
         UUID onboardedAdminUserId
 ) {

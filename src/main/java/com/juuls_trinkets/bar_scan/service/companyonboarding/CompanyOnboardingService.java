@@ -22,31 +22,37 @@ import com.juuls_trinkets.bar_scan.model.Company;
 import com.juuls_trinkets.bar_scan.repository.CompanyRepository;
 import com.juuls_trinkets.bar_scan.repository.UserRepository;
 import com.juuls_trinkets.bar_scan.service.authorization.UserAccessPolicy;
+import com.juuls_trinkets.bar_scan.service.passwordreset.PasswordResetApplicationService;
 
 @Service
 public class CompanyOnboardingService implements CompanyOnboardingApplicationService {
 
     private static final String PAYMENT_PAID = "PAID";
     private static final String ONBOARDING_COMPLETED = "COMPLETED";
+    private static final String ONBOARDING_PENDING_APPROVAL = "PENDING_APPROVAL";
+    private static final String CONTACT_APPROVED = "APPROVED";
 
     private final NamedParameterJdbcTemplate template;
     private final CompanyRepository companyRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserAccessPolicy userAccessPolicy;
+    private final PasswordResetApplicationService passwordResetService;
 
     public CompanyOnboardingService(
             NamedParameterJdbcTemplate template,
             CompanyRepository companyRepository,
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            UserAccessPolicy userAccessPolicy
+            UserAccessPolicy userAccessPolicy,
+            PasswordResetApplicationService passwordResetService
     ) {
         this.template = template;
         this.companyRepository = companyRepository;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userAccessPolicy = userAccessPolicy;
+        this.passwordResetService = passwordResetService;
     }
 
     @Transactional
@@ -139,6 +145,70 @@ public class CompanyOnboardingService implements CompanyOnboardingApplicationSer
         );
     }
 
+    @Transactional
+    @Override
+    public OnboardCompanyResponseDTO approveContactSignup(UUID signupId) {
+        SignupRequestRow signup = findSignupForUpdate(signupId);
+
+        if (ONBOARDING_COMPLETED.equals(signup.onboardingStatus())) {
+            Company company = companyRepository.findById(signup.onboardedCompanyId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Onboarded company not found"));
+            AppUser admin = userRepository.findById(signup.onboardedAdminUserId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Onboarded admin user not found"));
+            passwordResetService.issuePasswordSetupEmail(admin);
+            return new OnboardCompanyResponseDTO(new CompanyResponseDTO(company), new UserResponseDTO(admin, userAccessPolicy));
+        }
+
+        if (!ONBOARDING_PENDING_APPROVAL.equals(signup.onboardingStatus())) {
+            throw new BadRequestException("Signup request is not awaiting approval");
+        }
+
+        userRepository.findByUsername(signup.adminEmail()).ifPresent(user -> {
+            throw new DuplicateResourceException("Admin email already exists");
+        });
+
+        Company company = companyRepository.create(new Company(
+                UUID.randomUUID(),
+                signup.companyName(),
+                signup.allowedUserCount(),
+                signup.companyName()
+        ));
+
+        AppUser admin = userRepository.create(new AppUser(
+                UUID.randomUUID(),
+                signup.adminEmail(),
+                signup.adminPasswordHash(),
+                company.getId(),
+                null,
+                "ROLE_ADMIN"
+        ));
+
+        template.update(
+                """
+                update signup_requests
+                set contact_status = :contactStatus,
+                    onboarding_status = :onboardingStatus,
+                    onboarded_company_id = :companyId,
+                    onboarded_admin_user_id = :adminUserId
+                where id = :id
+                """,
+                Map.of(
+                        "id", signup.id().toString(),
+                        "contactStatus", CONTACT_APPROVED,
+                        "onboardingStatus", ONBOARDING_COMPLETED,
+                        "companyId", company.getId().toString(),
+                        "adminUserId", admin.getId().toString()
+                )
+        );
+
+        passwordResetService.issuePasswordSetupEmail(admin);
+
+        return new OnboardCompanyResponseDTO(
+                new CompanyResponseDTO(company),
+                new UserResponseDTO(admin, userAccessPolicy)
+        );
+    }
+
     private SignupRequestRow findSignupForUpdate(UUID signupId) {
         List<SignupRequestRow> rows = template.query(
                 "select * from signup_requests where id = :id for update",
@@ -151,6 +221,7 @@ public class CompanyOnboardingService implements CompanyOnboardingApplicationSer
                         result.getString("admin_password_hash"),
                         result.getString("payment_status"),
                         result.getString("onboarding_status"),
+                        result.getString("contact_status"),
                         nullableUuid(result.getString("onboarded_company_id")),
                         nullableUuid(result.getString("onboarded_admin_user_id"))
                 )

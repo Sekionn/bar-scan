@@ -15,11 +15,11 @@ Monorepo for the Bar Scan backend and integration documentation.
 The hosted public signup flow is contact/manual-payment based:
 
 1. Frontend calls `POST /signup/contact`.
-2. Backend creates the company and first `ROLE_ADMIN` user.
-3. Backend marks the customer as `CONTACT_REQUESTED` / `MANUAL_PAYMENT_REQUIRED`.
-4. Backend stores a super-admin notification.
-5. The super admin manually sets the customer's admin password.
-6. The customer admin logs in with their email and assigned password.
+2. Backend stores a pending `CONTACT_REQUESTED` / `PENDING_APPROVAL` request and emails the super admin.
+3. A super admin calls `POST /super/signup-requests/{signupId}/approve`.
+4. Backend creates the company and first `ROLE_ADMIN` user, then queues a password-setup email.
+5. The email link is one-time, expires after one hour, and opens the frontend password page.
+6. Company admins can request a replacement link from the web login page.
 
 The older `/signup/start` and `/payments/dev/**` flow is still available for local/dev payment experimentation and future payment-provider work.
 

@@ -20,6 +20,7 @@ import com.juuls_trinkets.bar_scan.model.AppUser;
 import com.juuls_trinkets.bar_scan.security.CustomUserDetails;
 import com.juuls_trinkets.bar_scan.security.JwtUtil;
 import com.juuls_trinkets.bar_scan.service.authorization.UserAccessPolicy;
+import com.juuls_trinkets.bar_scan.service.passwordreset.PasswordResetApplicationService;
 import com.juuls_trinkets.bar_scan.service.user.UserApplicationService;
 
 class AuthenticationControllerTests {
@@ -30,7 +31,8 @@ class AuthenticationControllerTests {
             authenticationManager,
             jwtUtil,
             new UserAccessPolicy(),
-            mock(UserApplicationService.class)
+            mock(UserApplicationService.class),
+            mock(PasswordResetApplicationService.class)
     );
 
     @Test

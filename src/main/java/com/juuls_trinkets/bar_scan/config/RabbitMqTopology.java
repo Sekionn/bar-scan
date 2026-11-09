@@ -16,6 +16,10 @@ public final class RabbitMqTopology {
     public static final String SIGNUP_NOTIFICATION_QUEUE = "bar-scan.signup-notification-email";
     public static final String SIGNUP_NOTIFICATION_ROUTING_KEY = "signup.notification.email";
 
+    public static final String PASSWORD_RESET_EXCHANGE = "bar-scan.password-reset";
+    public static final String PASSWORD_RESET_QUEUE = "bar-scan.password-reset-email";
+    public static final String PASSWORD_RESET_ROUTING_KEY = "password-reset.email";
+
     private RabbitMqTopology() {
     }
 }

@@ -10,4 +10,6 @@ public interface CompanyOnboardingApplicationService {
     OnboardCompanyResponseDTO onboardCompany(OnboardCompanyRequestDTO request);
 
     OnboardCompanyResponseDTO onboardPaidSignup(UUID signupId);
+
+    OnboardCompanyResponseDTO approveContactSignup(UUID signupId);
 }

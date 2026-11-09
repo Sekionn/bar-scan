@@ -30,6 +30,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/auth/login").permitAll()
+                        .requestMatchers("/auth/password-reset/request", "/auth/password-reset/confirm").permitAll()
                         .requestMatchers("/signup/**").permitAll()
                         .requestMatchers("/payments/dev/**").permitAll()
                         .requestMatchers("/super/**").hasRole("SUPER_ADMIN")

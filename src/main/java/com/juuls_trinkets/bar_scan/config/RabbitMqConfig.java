@@ -92,6 +92,26 @@ public class RabbitMqConfig {
     }
 
     @Bean
+    public DirectExchange passwordResetExchange() {
+        return new DirectExchange(RabbitMqTopology.PASSWORD_RESET_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Queue passwordResetQueue() {
+        return new Queue(RabbitMqTopology.PASSWORD_RESET_QUEUE, true);
+    }
+
+    @Bean
+    public Binding passwordResetBinding(
+            Queue passwordResetQueue,
+            DirectExchange passwordResetExchange
+    ) {
+        return BindingBuilder.bind(passwordResetQueue)
+                .to(passwordResetExchange)
+                .with(RabbitMqTopology.PASSWORD_RESET_ROUTING_KEY);
+    }
+
+    @Bean
     public MessageConverter messageConverter() {
         return new Jackson2JsonMessageConverter();
     }
