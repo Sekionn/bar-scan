@@ -30,7 +30,8 @@ public class UserAccessPolicy {
                 canViewUsers(role),
                 canManageUsers(role),
                 canAccessSuperUserPassword(role),
-                canAssignShopAndRole(role)
+                canAssignShopAndRole(role),
+                canManagePlatform(role)
         );
     }
 
@@ -114,6 +115,10 @@ public class UserAccessPolicy {
     }
 
     private boolean canAccessSuperUserPassword(String role) {
+        return ROLE_SUPER_ADMIN.equals(role);
+    }
+
+    private boolean canManagePlatform(String role) {
         return ROLE_SUPER_ADMIN.equals(role);
     }
 }

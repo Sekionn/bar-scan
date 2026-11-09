@@ -73,7 +73,8 @@ public class JwtUtil {
                 "canViewUsers", capabilities.canViewUsers(),
                 "canManageUsers", capabilities.canManageUsers(),
                 "canAccessSuperUserPassword", capabilities.canAccessSuperUserPassword(),
-                "canAssignShopAndRole", capabilities.canAssignShopAndRole()
+                "canAssignShopAndRole", capabilities.canAssignShopAndRole(),
+                "canManagePlatform", capabilities.canManagePlatform()
         );
     }
 

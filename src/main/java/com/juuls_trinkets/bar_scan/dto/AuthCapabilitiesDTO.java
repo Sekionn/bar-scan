@@ -7,6 +7,7 @@ public record AuthCapabilitiesDTO(
         boolean canViewUsers,
         boolean canManageUsers,
         boolean canAccessSuperUserPassword,
-        boolean canAssignShopAndRole
+        boolean canAssignShopAndRole,
+        boolean canManagePlatform
 ) {
 }

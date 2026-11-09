@@ -21,6 +21,7 @@ class UserAccessPolicyTests {
         assertThat(capabilities.canManageShops()).isFalse();
         assertThat(capabilities.canAssignShopAndRole()).isFalse();
         assertThat(capabilities.canAccessSuperUserPassword()).isFalse();
+        assertThat(capabilities.canManagePlatform()).isFalse();
     }
 
     @Test
@@ -35,5 +36,11 @@ class UserAccessPolicyTests {
         assertThat(userAccessPolicy.canUseMobileScanning("ROLE_USER")).isTrue();
         assertThat(userAccessPolicy.canUseMobileScanning("ROLE_ADMIN")).isFalse();
         assertThat(userAccessPolicy.canUseMobileScanning("ROLE_DATA_ANALYST")).isFalse();
+    }
+
+    @Test
+    void onlySuperAdminsCanManageThePlatform() {
+        assertThat(userAccessPolicy.capabilities("ROLE_SUPER_ADMIN").canManagePlatform()).isTrue();
+        assertThat(userAccessPolicy.capabilities("ROLE_ADMIN").canManagePlatform()).isFalse();
     }
 }

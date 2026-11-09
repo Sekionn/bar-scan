@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.juuls_trinkets.bar_scan.dto.CompanyResponseDTO;
 import com.juuls_trinkets.bar_scan.dto.OnboardCompanyRequestDTO;
 import com.juuls_trinkets.bar_scan.dto.OnboardCompanyResponseDTO;
+import com.juuls_trinkets.bar_scan.dto.PendingSignupRequestDTO;
+import com.juuls_trinkets.bar_scan.dto.PendingSignupRequestPageDTO;
 import com.juuls_trinkets.bar_scan.dto.UserResponseDTO;
 import com.juuls_trinkets.bar_scan.exception.BadRequestException;
 import com.juuls_trinkets.bar_scan.exception.DuplicateResourceException;
@@ -207,6 +209,46 @@ public class CompanyOnboardingService implements CompanyOnboardingApplicationSer
                 new CompanyResponseDTO(company),
                 new UserResponseDTO(admin, userAccessPolicy)
         );
+    }
+
+    @Override
+    public PendingSignupRequestPageDTO findPendingContactSignups(int page, int size) {
+        Long total = template.queryForObject(
+                """
+                select count(*)
+                from signup_requests
+                where onboarding_status = :onboardingStatus
+                """,
+                Map.of("onboardingStatus", ONBOARDING_PENDING_APPROVAL),
+                Long.class
+        );
+        long totalElements = total == null ? 0 : total;
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / size);
+        int currentPage = totalPages == 0 ? 0 : Math.min(page, totalPages - 1);
+
+        List<PendingSignupRequestDTO> requests = template.query(
+                """
+                select id, company_name, allowed_user_count, admin_email, message, created_at
+                from signup_requests
+                where onboarding_status = :onboardingStatus
+                order by created_at asc
+                limit :limit offset :offset
+                """,
+                Map.of(
+                        "onboardingStatus", ONBOARDING_PENDING_APPROVAL,
+                        "limit", size,
+                        "offset", (long) currentPage * size
+                ),
+                (result, rowNumber) -> new PendingSignupRequestDTO(
+                        UUID.fromString(result.getString("id")),
+                        result.getString("company_name"),
+                        result.getInt("allowed_user_count"),
+                        result.getString("admin_email"),
+                        result.getString("message"),
+                        result.getTimestamp("created_at").toInstant()
+                )
+        );
+        return new PendingSignupRequestPageDTO(requests, currentPage, size, totalElements, totalPages);
     }
 
     private SignupRequestRow findSignupForUpdate(UUID signupId) {
