@@ -203,7 +203,7 @@ public class ProductArchiveService implements ProductArchiveApplicationService {
                     .append(product.barcode()).append('|')
                     .append(product.amountCounted()).append('|')
                     .append(formatExportDate(product.date())).append('|')
-                    .append(index + 1).append('\r\n');
+                    .append(index + 1).append("\r\n");
         }
         return builder.toString();
     }
